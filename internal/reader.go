@@ -1,46 +1,23 @@
 package internal
 
 import (
-	"fmt"
-	"os"
-	"strings"
+	"github/officialevsty/readst"
 )
 
-func stringsGo(filepath string) ([]string, error) {
-	data, err := os.ReadFile(filepath)
-	if err != nil {
-		return nil, err
-	}
+const layoutTime = "20060102150405Z07:00"
 
-	var result []string
-	inString := false
-	var current strings.Builder
+// reader реализация ридера для dst файлов
+type reader struct{}
 
-	for _, b := range data {
-		c := rune(b)
-		if c >= 32 && c <= 126 {
-			current.WriteRune(c)
-			inString = true
-		} else if inString && current.Len() >= 4 {
-			result = append(result, current.String())
-			current.Reset()
-			inString = false
-		} else {
-			current.Reset()
-			inString = false
+// Read читает файлы и возвращает []readst.DSTFile
+func (r *reader) Read(paths ...string) ([]readst.DSTFile, error) {
+	var results []readst.DSTFile = make([]readst.DSTFile, 0, len(paths))
+	for _, path := range paths {
+		dstFile, err := extractKeyFromDST(path)
+		if err != nil {
+			return nil, err
 		}
+		results = append(results, dstFile)
 	}
-	return result, nil
-}
-
-func main() {
-	lines, _ := stringsGo("/home/daniil/Downloads/Client 3 Linux/Client 3 Linux/abn_0008.dst")
-
-	// Ищем adm_hash блок
-	for i, line := range lines {
-		if strings.Contains(line, "adm_hash") && i+2 < len(lines) {
-			fmt.Printf("Key ID: %s\n", strings.TrimSpace(lines[i+2])) // 10E9000D
-			break
-		}
-	}
+	return results, nil
 }
